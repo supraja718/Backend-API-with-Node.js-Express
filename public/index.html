@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TaskFlow Lite</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        background: #f4f7fb;
+        color: #1f2937;
+      }
+      .container {
+        max-width: 700px;
+        margin: 40px auto;
+        padding: 24px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      }
+      h1 { margin-top: 0; }
+      form { display: flex; gap: 10px; margin-bottom: 20px; }
+      input { flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+      button { padding: 10px 14px; border: none; border-radius: 8px; background: #2563eb; color: white; cursor: pointer; }
+      ul { list-style: none; padding: 0; }
+      li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e5e7eb; }
+      .status { color: #64748b; font-size: 0.95rem; }
+      .done { text-decoration: line-through; color: #64748b; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>TaskFlow Lite</h1>
+      <p class="status">Manage your tasks through the REST API.</p>
+      <form id="taskForm">
+        <input id="taskInput" placeholder="Enter a new task" required />
+        <button type="submit">Add Task</button>
+      </form>
+      <ul id="taskList"></ul>
+    </div>
+
+    <script>
+      const taskList = document.getElementById('taskList');
+      const taskForm = document.getElementById('taskForm');
+      const taskInput = document.getElementById('taskInput');
+
+      async function loadTasks() {
+        const res = await fetch('/api/tasks');
+        const tasks = await res.json();
+        taskList.innerHTML = '';
+        tasks.forEach(task => {
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <span class="${task.completed ? 'done' : ''}">${task.text}</span>
+            <div>
+              <button onclick="toggleTask(${task.id}, ${task.completed})">${task.completed ? 'Undo' : 'Done'}</button>
+              <button onclick="deleteTask(${task.id})">Delete</button>
+            </div>
+          `;
+          taskList.appendChild(li);
+        });
+      }
+
+      async function toggleTask(id, completed) {
+        await fetch(`/api/tasks/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ completed: !completed })
+        });
+        loadTasks();
+      }
+
+      async function deleteTask(id) {
+        await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+        loadTasks();
+      }
+
+      taskForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await fetch('/api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: taskInput.value })
+        });
+        taskInput.value = '';
+        loadTasks();
+      });
+
+      loadTasks();
+    </script>
+  </body>
+</html>
